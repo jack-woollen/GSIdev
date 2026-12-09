@@ -174,7 +174,6 @@ subroutine read_irs(mype,val_irs,ithin,isfcalc,rmesh,jsatid,gstime,&
   ! Variables for BUFR IO    
 
   real(r_double) :: cloud_frac
-  real(r_double),allocatable,dimension(:,:) :: allchan
   real(r_double),dimension(3,10):: cscale 
   integer(i_kind) :: bufr_size
   
@@ -448,8 +447,8 @@ subroutine read_irs(mype,val_irs,ithin,isfcalc,rmesh,jsatid,gstime,&
   ! Need to remove time thining here somehow
   call radthin_time_info(obstype, jsatid, sis, ptime, ithin_time)
 
-  ptime=.5; ithin_time=2 ! this for half hour data
-  
+  ptime=0.5; ithin_time=2 ! this for half hour data
+
   if( ptime > 0.0_r_kind) then
      n_tbin=nint(2*time_window_max/ptime)
   else
@@ -477,8 +476,11 @@ subroutine read_irs(mype,val_irs,ithin,isfcalc,rmesh,jsatid,gstime,&
   allocate(data_all(nele,itxmax),nrec(itxmax)); data_all=zero
   allocate(bufr_chan_test(channels))
   allocate(temperature(channels))   
-  allocate(allchan(2,channels))     
   bufr_nchan = channels
+
+ bufr_chan_test = -1
+ sfc_channel_index = 0
+ temperature = tbmin
 
   ! set index and chunking parameter
 
@@ -802,7 +804,7 @@ subroutine read_irs(mype,val_irs,ithin,isfcalc,rmesh,jsatid,gstime,&
 
   ! Clean some things up
 
-  deallocate(temperature, allchan, bufr_chan_test)
+  deallocate(temperature, bufr_chan_test)
   deallocate(channel_number,sc_index)
   deallocate(bufr_index)
   error_status = crtm_spccoeff_destroy()
@@ -858,6 +860,12 @@ subroutine read_irs(mype,val_irs,ithin,isfcalc,rmesh,jsatid,gstime,&
   call destroygrids    ! Deallocate satthin arrays
   if(jsfcalc == 1) call fov_cleanup
   if(diagnostic_reg .and. ntest > 0 .and. mype_sub==mype_root) write(6,*)'READ_IRS:mype,ntest,disterrmax=',mype,ntest,disterrmax
+
+! Deallocate arrays from read_irs_ioda.
+
+  deallocate(dateTime, dwellNumber, latitude, longitude, sensorAzimuthAngle, sensorZenithAngle, solarAzimuthAngle, solarZenithAngle,&
+  cloudSignal, cloudFraction, satelliteIdentifier, spatialSampleQualityLw, spatialSampleQualityMw, sensorChannelNumber,&
+  sensorCentralWavenumber, spectralRadiance)
 
 end subroutine read_irs  
 

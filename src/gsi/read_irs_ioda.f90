@@ -136,13 +136,23 @@
 
       group = "ObsValue"; call check(NF_INQ_NCID(ncid, group, grpid))
 
-      # read the spectral radiance in SI meters units
+! read the spectral radiance in SI meters units
+
       var="spectralRadiance"
       call check( nf_inq_varid(grpid,var,varid) )
       call check( nf_get_var(grpid,varid,spectralRadiance) )
 
-      # scale the radiance to CRTM units
-      spectralRadiance = spectralRadiance * 1.e5   
+! scale the radiance to CRTM units
+
+      where (spectralRadiance > 0.0 .and. spectralRadiance < 1.0e10)
+         spectralRadiance = spectralRadiance * 1.e5
+      elsewhere
+         spectralRadiance = -999.0
+      endwhere
+
+! close the netcdf file handle and exit
+
+      call check( nf_close(ncid) )
 
       end subroutine 
 !---------------------------------------------------------------------------------------------------------
