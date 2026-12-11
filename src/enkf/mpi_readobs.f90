@@ -287,6 +287,12 @@ subroutine mpi_getobs(obspath, datestring, nobs_conv, nobs_oz, nobs_sat, nobs_to
     do nob=1,nobs_tot
        ensmean_obbc(nob)  = sum(anal_ob(:,nob))*analsi
     enddo
+
+! all tasks must finish reading the shared anal_ob array before the node root
+! overwrites it in place with perturbations below (otherwise a slow task can
+! compute ensmean_obbc from already-demeaned values -> ensmean_ob ~ 0).
+    call mpi_barrier(mpi_comm_world,ierr)
+
     if (nproc_shm == 0) then
        do nob=1,nobs_tot
 ! remove ensemble mean from each member.
